@@ -1,0 +1,25 @@
+name: Deploy Jewellery Store to EC2
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            cd ~/Jwellery_store
+            git pull origin main
+            docker build -t jewellery-store .
+            docker stop jewellery-live || true
+            docker rm jewellery-live || true
+            docker run -d -p 80:80 --restart always --name jewellery-live jewellery-store
+            docker image prune -f
